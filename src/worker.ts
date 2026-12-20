@@ -20,31 +20,15 @@ export interface Env {
   };
 }
 
-// Server-side verified credential -> Identity map (never trust caller-supplied tenantId)
-const VERIFIED_TOKENS: Record<string, Identity> = {
-  'pixus-staging-token-a': {
-    tenantId: 'tenant-a',
-    workspaceId: 'ws-1',
-    id: 'user-a1',
-    subject: 'staging-user-a',
-    role: 'admin',
-    scopes: ['memory:read', 'memory:write', 'workflow:run', 'discovery:manage'],
-    active: true,
-  },
-  'pixus-staging-token-b': {
-    tenantId: 'tenant-b',
-    workspaceId: 'ws-1',
-    id: 'user-b1',
-    subject: 'staging-user-b',
-    role: 'admin',
-    scopes: ['memory:read', 'memory:write', 'workflow:run', 'discovery:manage'],
-    active: true,
-  },
-};
-
+// KV-backed revocable credential authentication (no hardcoded tokens)
 const memoryStore = new TenantMemoryStore();
 const workflowEngine = new DurableWorkflowEngine();
 const discoveryEngine = new CapabilityDiscoveryEngine();
+
+interface KvTokenRecord extends Identity {
+  revoked?: boolean;
+  expiresAt?: string;
+}
 
 async function authenticateRequest(request: Request, env: Env): Promise<Identity> {
   const auth = request.headers.get('Authorization');
@@ -52,18 +36,22 @@ async function authenticateRequest(request: Request, env: Env): Promise<Identity
     throw new GovernanceError('UNAUTHENTICATED', 'Authentication required');
   }
   const token = auth.slice('Bearer '.length).trim();
-  const staticIdentity = VERIFIED_TOKENS[token];
-  if (staticIdentity) {
-    assertAuthenticated(staticIdentity);
-    return staticIdentity;
+  if (!token) {
+    throw new GovernanceError('UNAUTHENTICATED', 'Authentication required');
   }
   const kvRaw = await env.PIXUS_CONFIG_KV.get(`token:${token}`);
-  if (kvRaw) {
-    const parsed = JSON.parse(kvRaw) as Identity;
-    assertAuthenticated(parsed);
-    return parsed;
+  if (!kvRaw) {
+    throw new GovernanceError('UNAUTHENTICATED', 'Invalid or revoked token');
   }
-  throw new GovernanceError('UNAUTHENTICATED', 'Invalid or expired token');
+  const parsed = JSON.parse(kvRaw) as KvTokenRecord;
+  if (parsed.revoked) {
+    throw new GovernanceError('UNAUTHENTICATED', 'Token revoked');
+  }
+  if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
+    throw new GovernanceError('UNAUTHENTICATED', 'Token expired');
+  }
+  assertAuthenticated(parsed);
+  return parsed;
 }
 
 export default {

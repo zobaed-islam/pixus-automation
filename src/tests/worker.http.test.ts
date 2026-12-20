@@ -1,13 +1,44 @@
 import { describe, expect, it } from 'vitest';
 import worker, { type Env } from '../worker.js';
 
+const kvTokens: Record<string, string> = {
+  'token:pixus-staging-token-a': JSON.stringify({
+    tenantId: 'tenant-a',
+    workspaceId: 'ws-1',
+    id: 'user-a1',
+    subject: 'staging-user-a',
+    role: 'admin',
+    scopes: ['memory:read', 'memory:write', 'workflow:run', 'discovery:manage'],
+    active: true,
+  }),
+  'token:pixus-staging-token-b': JSON.stringify({
+    tenantId: 'tenant-b',
+    workspaceId: 'ws-1',
+    id: 'user-b1',
+    subject: 'staging-user-b',
+    role: 'admin',
+    scopes: ['memory:read', 'memory:write', 'workflow:run', 'discovery:manage'],
+    active: true,
+  }),
+  'token:expired-token': JSON.stringify({
+    tenantId: 'tenant-a',
+    workspaceId: 'ws-1',
+    id: 'user-a1',
+    subject: 'staging-user-a',
+    role: 'admin',
+    scopes: [],
+    active: true,
+    expiresAt: '2020-01-01T00:00:00.000Z',
+  }),
+};
+
 const mockEnv: Env = {
   ENVIRONMENT: 'staging',
   PIXUS_MEMORY_DB: {
     prepare: () => ({ first: async () => ({ ok: 1 }) }),
   },
   PIXUS_CONFIG_KV: {
-    get: async () => null,
+    get: async (key: string) => kvTokens[key] ?? null,
   },
 };
 
