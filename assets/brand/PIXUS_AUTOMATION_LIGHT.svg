@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140" fill="none">
+  <rect width="520" height="140" rx="16" fill="#F5F5F5"/>
+  <g transform="translate(8,6)">
+    <path d="M64 14C42 14 25 31 25 53C25 65 30 76 39 83C34 71 36 56 45 46C55 35 71 32 85 38C78 23 72 14 64 14Z" fill="#090909"/>
+    <path d="M21 89C32 108 56 114 75 103C85 97 92 87 94 76C86 86 72 92 59 89C45 86 34 74 32 59C23 71 17 82 21 89Z" fill="#090909" opacity="0.9"/>
+    <path d="M107 89C118 70 112 46 93 35C83 29 71 28 60 32C73 34 85 43 89 56C93 70 88 85 76 94C91 96 103 96 107 89Z" fill="#090909" opacity="0.82"/>
+    <path d="M64 46L67.2 58.8L78 51L70.2 61.8L83 64L70.2 66.2L78 77L67.2 69.2L64 82L60.8 69.2L50 77L57.8 66.2L45 64L57.8 61.8L50 51L60.8 58.8Z" fill="#0047FF"/>
+  </g>
+  <text x="156" y="78" fill="#090909" font-family="'TT Firs Neue', 'Outfit', system-ui, sans-serif" font-size="64" font-weight="800" letter-spacing="4">PIXUS</text>
+  <text x="160" y="108" fill="#1A1A1A" font-family="'Outfit', system-ui, sans-serif" font-size="20" font-weight="600" letter-spacing="11">AUTOMATION</text>
+</svg>
