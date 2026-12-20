@@ -11,6 +11,17 @@ Pixus Automation is a Cloudflare Workers + D1 + KV platform that unifies your AI
 - **Tenant-Scoped Memory & Governance (`src/memory/store.ts`, `src/governance/policy.ts`)**: Strict tenant isolation, `UNTRUSTED_DATA` tagging, and budget enforcement.
 - **Auth & Portal (`/login`, `/auth/google`, `/auth/github`, `/welcome`, `/admin`)**: Separate website login (Google OIDC / GitHub OAuth) and SHA-256 hashed D1 `auth_tokens` (`withSession('first-primary')`).
 
+## ChatGPT / MCP Initiation Prompt
+```text
+Initialize Pixus Automation v3.1.0 for this session.
+
+1. Run `pixus_auth_status` first and report whether the connector is connected, expired, revoked, or unauthorized.
+2. If unauthorized, guide me through OAuth authorization at:
+   https://pixus-automation-staging.pixelpie-memory.workers.dev/mcp
+3. Once connected, start the Pixus Stage 1 Core Onboarding interview (10 questions, one at a time) and save my progress.
+4. Do not claim any external tool is connected unless verified.
+```
+
 ## Quick Start
 ```bash
 npm ci
