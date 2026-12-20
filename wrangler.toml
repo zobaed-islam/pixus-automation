@@ -1,0 +1,43 @@
+name = "pixus-automation"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# Default local/dev bindings (never point to production)
+[[d1_databases]]
+binding = "PIXUS_MEMORY_DB"
+database_name = "pixus-local-memory"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[kv_namespaces]]
+binding = "PIXUS_CONFIG_KV"
+id = "00000000000000000000000000000000"
+
+# Isolated staging environment (populate IDs only after approved provisioning)
+[env.staging]
+name = "pixus-automation-staging"
+
+[[env.staging.d1_databases]]
+binding = "PIXUS_MEMORY_DB"
+database_name = "pixus-staging-memory"
+database_id = "<STAGING_D1_ID>"
+
+[[env.staging.kv_namespaces]]
+binding = "PIXUS_CONFIG_KV"
+id = "<STAGING_KV_ID>"
+
+[[env.staging.r2_buckets]]
+binding = "PIXUS_ARTIFACTS_R2"
+bucket_name = "pixus-staging-artifacts"
+
+# Uncomment after staging AI Search index & Workflow are provisioned:
+# [env.staging.ai]
+# binding = "AI"
+#
+# [[env.staging.workflows]]
+# name = "pixus-staging-workflow"
+# binding = "PIXUS_WORKFLOW"
+# class_name = "PixusWorkflow"

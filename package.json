@@ -1,0 +1,19 @@
+{
+  "name": "pixus-automation",
+  "version": "3.0.0",
+  "description": "Pixus Automation v3.0.0 modular multi-tenant agent orchestration platform",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}
