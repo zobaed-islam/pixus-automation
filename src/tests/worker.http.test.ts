@@ -1,44 +1,46 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import worker, { type Env } from '../worker.js';
 
-const kvTokens: Record<string, string> = {
-  'token:pixus-staging-token-a': JSON.stringify({
-    tenantId: 'tenant-a',
-    workspaceId: 'ws-1',
-    id: 'user-a1',
-    subject: 'staging-user-a',
+const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+const d1Tokens: Record<string, unknown> = {
+  [sha('pixus-staging-token-a')]: {
+    token_hash: sha('pixus-staging-token-a'),
+    user_id: 'user-a1',
+    tenant_id: 'tenant-a',
+    workspace_id: 'ws-1',
     role: 'admin',
-    scopes: ['memory:read', 'memory:write', 'workflow:run', 'discovery:manage'],
-    active: true,
-  }),
-  'token:pixus-staging-token-b': JSON.stringify({
-    tenantId: 'tenant-b',
-    workspaceId: 'ws-1',
-    id: 'user-b1',
-    subject: 'staging-user-b',
+    active: 1,
+    revoked_at: null,
+    expires_at: '2099-01-01T00:00:00.000Z',
+  },
+  [sha('pixus-staging-token-b')]: {
+    token_hash: sha('pixus-staging-token-b'),
+    user_id: 'user-b1',
+    tenant_id: 'tenant-b',
+    workspace_id: 'ws-1',
     role: 'admin',
-    scopes: ['memory:read', 'memory:write', 'workflow:run', 'discovery:manage'],
-    active: true,
-  }),
-  'token:expired-token': JSON.stringify({
-    tenantId: 'tenant-a',
-    workspaceId: 'ws-1',
-    id: 'user-a1',
-    subject: 'staging-user-a',
-    role: 'admin',
-    scopes: [],
-    active: true,
-    expiresAt: '2020-01-01T00:00:00.000Z',
-  }),
+    active: 1,
+    revoked_at: null,
+    expires_at: '2099-01-01T00:00:00.000Z',
+  },
 };
 
 const mockEnv: Env = {
   ENVIRONMENT: 'staging',
   PIXUS_MEMORY_DB: {
-    prepare: () => ({ first: async () => ({ ok: 1 }) }),
+    prepare: (q: string) => {
+      const makePrepared = (hash?: unknown) => ({
+        bind: (nextHash: unknown) => makePrepared(nextHash),
+        first: async <T = unknown>() =>
+          q.includes('auth_tokens') ? ((d1Tokens[String(hash)] as T) ?? null) : ({ ok: 1 } as T),
+      });
+      return makePrepared();
+    },
   },
   PIXUS_CONFIG_KV: {
-    get: async (key: string) => kvTokens[key] ?? null,
+    get: async () => null,
   },
 };
 

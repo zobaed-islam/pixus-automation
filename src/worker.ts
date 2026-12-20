@@ -9,10 +9,19 @@ import {
 } from './modules/discovery.js';
 import { DurableWorkflowEngine } from './workflows/engine.js';
 
+export interface D1Prepared {
+  bind: (...values: unknown[]) => D1Prepared;
+  first: <T = unknown>() => Promise<T | null>;
+}
+
+export interface D1Session {
+  prepare: (query: string) => D1Prepared;
+}
+
 export interface Env {
   ENVIRONMENT?: string;
-  PIXUS_MEMORY_DB: {
-    prepare: (query: string) => { first: () => Promise<unknown> };
+  PIXUS_MEMORY_DB: D1Session & {
+    withSession?: (constraint: string) => D1Session;
   };
   PIXUS_CONFIG_KV: {
     get: (key: string) => Promise<string | null>;
@@ -20,15 +29,29 @@ export interface Env {
   };
 }
 
-// KV-backed revocable credential authentication (no hardcoded tokens)
+interface AuthTokenRow {
+  token_hash: string;
+  user_id: string;
+  tenant_id: string;
+  workspace_id: string;
+  role: Identity['role'];
+  active: number;
+  revoked_at: string | null;
+  expires_at: string | null;
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+// D1-backed SHA-256 token authentication (no KV authority, no hardcoded tokens)
 const memoryStore = new TenantMemoryStore();
 const workflowEngine = new DurableWorkflowEngine();
 const discoveryEngine = new CapabilityDiscoveryEngine();
-
-interface KvTokenRecord extends Identity {
-  revoked?: boolean;
-  expiresAt?: string;
-}
 
 async function authenticateRequest(request: Request, env: Env): Promise<Identity> {
   const auth = request.headers.get('Authorization');
@@ -39,19 +62,37 @@ async function authenticateRequest(request: Request, env: Env): Promise<Identity
   if (!token) {
     throw new GovernanceError('UNAUTHENTICATED', 'Authentication required');
   }
-  const kvRaw = await env.PIXUS_CONFIG_KV.get(`token:${token}`);
-  if (!kvRaw) {
-    throw new GovernanceError('UNAUTHENTICATED', 'Invalid or revoked token');
+  const tokenHash = await sha256Hex(token);
+  const session = env.PIXUS_MEMORY_DB.withSession
+    ? env.PIXUS_MEMORY_DB.withSession('first-primary')
+    : env.PIXUS_MEMORY_DB;
+  const row = await session
+    .prepare(
+      'SELECT token_hash, user_id, tenant_id, workspace_id, role, active, revoked_at, expires_at FROM auth_tokens WHERE token_hash = ?',
+    )
+    .bind(tokenHash)
+    .first<AuthTokenRow>();
+
+  if (!row || row.active !== 1) {
+    throw new GovernanceError('UNAUTHENTICATED', 'Invalid or inactive token');
   }
-  const parsed = JSON.parse(kvRaw) as KvTokenRecord;
-  if (parsed.revoked) {
+  if (row.revoked_at !== null) {
     throw new GovernanceError('UNAUTHENTICATED', 'Token revoked');
   }
-  if (parsed.expiresAt && new Date(parsed.expiresAt).getTime() <= Date.now()) {
+  if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
     throw new GovernanceError('UNAUTHENTICATED', 'Token expired');
   }
-  assertAuthenticated(parsed);
-  return parsed;
+  const identity: Identity = {
+    id: row.user_id,
+    subject: row.user_id,
+    tenantId: row.tenant_id,
+    workspaceId: row.workspace_id,
+    role: row.role,
+    scopes: ['memory:read', 'memory:write', 'workflow:run', 'discovery:manage'],
+    active: true,
+  };
+  assertAuthenticated(identity);
+  return identity;
 }
 
 export default {
