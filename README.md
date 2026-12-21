@@ -22,6 +22,13 @@ Initialize Pixus Automation v3.1.0 for this session.
 4. Do not claim any external tool is connected unless verified.
 ```
 
+## One-Prompt Self-Deploy (ChatGPT + Cloudflare + GitHub)
+```text
+Keep every reply under 50 words. Never print setup guides.
+Connect GitHub and Cloudflare through native UI/plugins if needed; if Cloudflare is missing, ask me to connect the official Cloudflare plugin/MCP first and wait.
+Deploy `zobaed-islam/pixus-automation` v3.1.0 to my Cloudflare: create D1 `pixus-memory`, KV `PIXUS_CONFIG_KV`, apply migrations `0001`–`0005`, verify, and return only my working `/mcp` URL. Never expose secrets.
+```
+
 ## Quick Start
 ```bash
 npm ci
