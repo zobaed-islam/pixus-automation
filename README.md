@@ -1,5 +1,7 @@
 # Pixus Automation v3.1.0
 
+[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/zobaed-islam/pixus-automation/tree/master)
+
 **Governed Multi-Tenant AI Orchestration, Onboarding & Remote MCP Platform**
 
 Pixus Automation is a Cloudflare Workers + D1 + KV platform that unifies your AI ecosystem with tenant-scoped memory, capability discovery, User Acceptance Gate (UAG) approvals, intelligent onboarding, and a Remote MCP + OAuth 2.1 server.

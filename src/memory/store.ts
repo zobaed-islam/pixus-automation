@@ -74,3 +74,82 @@ export class TenantMemoryStore {
     return `${tenantId}::${workspaceId}::${id}`;
   }
 }
+
+export interface D1DatabaseLike {
+  prepare(query: string): {
+    bind(...values: unknown[]): {
+      run?(): Promise<unknown>;
+      all?<T = unknown>(): Promise<{ results: T[] }>;
+      first?<T = unknown>(): Promise<T | null>;
+    };
+  };
+}
+
+export class D1TenantMemoryStore {
+  constructor(private db: D1DatabaseLike) {}
+
+  async put(actor: TenantScope, raw: MemoryNode): Promise<MemoryNode> {
+    const node = MemoryNodeSchema.parse(raw);
+    assertTenantAccess(actor, node);
+    await this.db
+      .prepare(
+        `INSERT OR REPLACE INTO memory_nodes
+         (id, tenant_id, workspace_id, content, source_ref, assertion_status, confidence, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        node.id,
+        node.tenantId,
+        node.workspaceId,
+        node.content,
+        node.sourceRef,
+        node.assertionStatus,
+        node.confidence,
+        new Date().toISOString(),
+      )
+      .run?.();
+    return { ...node, untrusted: true };
+  }
+
+  async search(actor: TenantScope, query: string): Promise<RetrievedMemory[]> {
+    const res = await this.db
+      .prepare(
+        `SELECT id, tenant_id, workspace_id, content, source_ref, assertion_status, confidence, created_at
+         FROM memory_nodes
+         WHERE tenant_id = ? AND workspace_id = ? AND LOWER(content) LIKE ?
+         ORDER BY created_at DESC LIMIT 50`,
+      )
+      .bind(actor.tenantId, actor.workspaceId, `%${query.toLowerCase()}%`)
+      .all?.<{
+        id: string;
+        tenant_id: string;
+        workspace_id: string;
+        content: string;
+        source_ref: string;
+        assertion_status: MemoryNode['assertionStatus'];
+        confidence: number;
+        created_at: string;
+      }>();
+
+    return (res?.results ?? []).map((row) => ({
+      node: {
+        id: row.id,
+        tenantId: row.tenant_id,
+        workspaceId: row.workspace_id,
+        type: 'CLAIM',
+        content: row.content,
+        sourceRef: row.source_ref,
+        assertionStatus: row.assertion_status,
+        confidence: row.confidence,
+        createdAt: row.created_at,
+        untrusted: true,
+      },
+      provenance: {
+        sourceRef: row.source_ref,
+        assertionStatus: row.assertion_status,
+        confidence: row.confidence,
+      },
+      trustBoundary: 'UNTRUSTED_DATA',
+    }));
+  }
+}
