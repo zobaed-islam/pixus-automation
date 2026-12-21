@@ -615,4 +615,10 @@ export default {
       );
     }
   },
+
+  async scheduled(_controller: unknown, env: Env): Promise<void> {
+    if (env.PIXUS_MEMORY_DB) {
+      await env.PIXUS_MEMORY_DB.prepare('SELECT 1 AS ok').first();
+    }
+  },
 };
