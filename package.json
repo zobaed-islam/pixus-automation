@@ -1,6 +1,6 @@
 {
   "name": "pixus-automation",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Pixus Automation v3.0.0 modular multi-tenant agent orchestration platform",
   "type": "module",
   "scripts": {

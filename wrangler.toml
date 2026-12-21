@@ -22,6 +22,7 @@ name = "pixus-automation-staging"
 
 [env.staging.vars]
 ENVIRONMENT = "staging"
+GOOGLE_CLIENT_ID = "<CONFIGURE_GOOGLE_CLIENT_ID>"
 
 [[env.staging.d1_databases]]
 binding = "PIXUS_MEMORY_DB"

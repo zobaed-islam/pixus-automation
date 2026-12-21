@@ -94,29 +94,18 @@ describe('Pixus Worker HTTP Routes, Auth & Tenant Isolation', () => {
     expect(bodyB.results).toHaveLength(0);
   });
 
-  it('executes /api/workflows/run idempotently', async () => {
-    const req = () =>
+  it('returns 501 Not Implemented on /api/workflows/run instead of simulating completion', async () => {
+    const res = await worker.fetch(
       new Request('https://example.com/api/workflows/run', {
         method: 'POST',
         headers: {
           Authorization: 'Bearer pixus-staging-token-a',
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          idempotencyKey: 'http-idem-1',
-          plan: {
-            id: 'p1',
-            taskId: 't1',
-            createdAt: '2026-12-21T00:00:00.000Z',
-            steps: [{ id: 's1', name: 'Step 1', module: 'core', permissionTier: 'READ', input: {}, maxRetries: 1 }],
-          },
-        }),
-      });
-
-    const res = await worker.fetch(req(), mockEnv);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { ok: boolean; executions: Array<{ status: string }> };
-    expect(body.ok).toBe(true);
-    expect(body.executions[0].status).toBe('completed');
+        body: JSON.stringify({}),
+      }),
+      mockEnv,
+    );
+    expect(res.status).toBe(501);
   });
 });
